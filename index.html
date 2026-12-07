@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050b18">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050b18;color:#e8f7ff;font-family:Arial,sans-serif}
+header{text-align:center;padding:22px 12px;border-bottom:1px solid #123e58}
+h1{color:#38d9ff;letter-spacing:7px;margin:4px}
+.sub{color:#8aaabb;font-size:12px}
+main{max-width:650px;margin:auto;padding:18px}
+.orb{width:155px;height:155px;border:2px solid #35dfff;border-radius:50%;margin:25px auto;display:grid;place-items:center;box-shadow:0 0 25px #087eae,inset 0 0 25px #087eae;animation:pulse 2.5s infinite}
+.orb span{font-size:42px;color:#54e5ff}
+@keyframes pulse{50%{box-shadow:0 0 45px #00bfff,inset 0 0 35px #087eae}}
+.status{text-align:center;color:#52dfff;font-size:13px;margin-bottom:18px}
+.panel{background:#0b1728;border:1px solid #17415a;border-radius:14px;padding:15px;margin:14px 0}
+h2{font-size:16px;color:#50dcff;margin-top:0}
+#chat{height:180px;overflow:auto;font-size:14px;line-height:1.5}
+.msg{padding:8px 10px;margin:7px 0;border-radius:9px;background:#12253a;overflow-wrap:anywhere}
+.user{border-left:3px solid #46dfff}
+.jarvis{border-left:3px solid #38b58b}
+input,button{font:inherit}
+input{width:100%;background:#07101e;color:white;border:1px solid #28516a;border-radius:9px;padding:13px}
+button{background:#073a55;color:#dffaff;border:1px solid #2c9ec2;border-radius:9px;padding:12px;cursor:pointer}
+button:active{opacity:.7}
+.actions{display:flex;gap:8px;margin-top:9px}
+.actions button{flex:1}
+.small{font-size:12px;color:#8ba8b9}
+ul{padding-left:20px}
+li{margin:8px 0;overflow-wrap:anywhere}
+video{width:100%;border-radius:10px;margin-top:10px}
+footer{text-align:center;color:#668596;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>J.A.R.V.I.S</h1>
+  <div class="sub">PERSONAL ASSISTANT • BASIC MODE</div>
+</header>
+<main>
+  <div class="orb"><span>◉</span></div>
+  <div class="status" id="status">SYSTEM ONLINE • BASIC MODE</div>
+
+  <section class="panel">
+    <h2>Conversation</h2>
+    <div id="chat">
+      <div class="msg jarvis">JARVIS: Hello. I am ready. How can I help you?</div>
+    </div>
+    <input id="message" placeholder="Talk to JARVIS or type here">
+    <div class="actions">
+      <button onclick="sendMessage()">Send</button>
+      <button onclick="listen()" id="voiceBtn">Speak</button>
+    </div>
+    <p class="small">You can also use your iPhone keyboard microphone to dictate.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Personal Memory</h2>
+    <input id="memoryInput" placeholder="Write a note for JARVIS">
+    <div class="actions">
+      <button onclick="saveMemory()">Save note</button>
+      <button onclick="clearMemory()">Clear notes</button>
+    </div>
+    <ul id="memories"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>Internet Research</h2>
+    <input id="searchInput" placeholder="What do you want to search?">
+    <div class="actions">
+      <button onclick="searchWeb()">Search Google</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Camera Assistance</h2>
+    <p class="small">Camera access requires your permission.</p>
+    <div class="actions">
+      <button onclick="startCamera()">Start camera</button>
+      <button onclick="stopCamera()">Stop camera</button>
+    </div>
+    <video id="camera" autoplay playsinline hidden></video>
+  </section>
+
+  <section class="panel">
+    <h2>System information</h2>
+    <p class="small" id="clock"></p>
+    <p class="small">Memory is stored in this browser on this device.</p>
+    <p class="small">No AI API is connected. Replies use basic built-in commands.</p>
+  </section>
+</main>
+<footer>JARVIS • PERSONAL PROJECT • VERSION 1.0</footer>
+
+<script>
+const chat = document.getElementById("chat");
+let cameraStream = null;
+
+function addMessage(who, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + who;
+  div.textContent = (who === "user" ? "YOU: " : "JARVIS: ") + text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-US";
+  utterance.rate = 0.9;
+  utterance.pitch = 0.75;
+  speechSynthesis.speak(utterance);
+}
+
+function reply(text) {
+  addMessage("jarvis", text);
+  speak(text);
+}
+
+function sendMessage() {
+  const field = document.getElementById("message");
+  const text = field.value.trim();
+  if (!text) return;
+  field.value = "";
+  addMessage("user", text);
+  const q = text.toLowerCase();
+  let answer;
+
+  if (q.includes("hello") || q.includes("hi jarvis")) {
+    answer = "Hello. It is good to hear from you.";
+  } else if (q.includes("your name")) {
+    answer = "My name is JARVIS, your personal assistant.";
+  } else if (q.includes("time")) {
+    answer = "The current time is " + new Date().toLocaleTimeString();
+  } else if (q.includes("date")) {
+    answer = "Today is " + new Date().toLocaleDateString();
+  } else if (q.includes("help")) {
+    answer = "You can ask me for the time or date, save notes, or search the internet using the research section.";
+  } else if (q.startsWith("remember ")) {
+    const note = text.slice(9).trim();
+    if (note) {
+      const list = getMemories();
+      list.push(note);
+      localStorage.setItem("jarvisMemories", JSON.stringify(list));
+      showMemories();
+      answer = "I saved that note in this browser.";
+    } else {
+      answer = "Please tell me what you want me to remember.";
+    }
+  } else if (q.includes("search for ")) {
+    const term = text.substring(q.indexOf("search for ") + 11);
+    window.open("https://www.google.com/search?q=" + encodeURIComponent(term), "_blank");
+    answer = "I opened a web search for you.";
+  } else {
+    answer = "I am currently in basic mode. I cannot answer that yet because an AI reasoning service is not connected.";
+  }
+  reply(answer);
+}
+
+document.getElementById("message").addEventListener("keydown", e => {
+  if (e.key === "Enter") sendMessage();
+});
+
+function listen() {
+  reply("Use the microphone on your iPhone keyboard to dictate your message.");
+  document.getElementById("message").focus();
+}
+
+function getMemories() {
+  try { return JSON.parse(localStorage.getItem("jarvisMemories") || "[]"); }
+  catch(e) { return []; }
+}
+
+function showMemories() {
+  const list = document.getElementById("memories");
+  list.replaceChildren();
+  getMemories().forEach(note => {
+    const li = document.createElement("li");
+    li.textContent = note;
+    list.appendChild(li);
+  });
+}
+
+function saveMemory() {
+  const field = document.getElementById("memoryInput");
+  const note = field.value.trim();
+  if (!note) return;
+  const list = getMemories();
+  list.push(note);
+  localStorage.setItem("jarvisMemories", JSON.stringify(list));
+  field.value = "";
+  showMemories();
+}
+
+function clearMemory() {
+  if (confirm("Delete all saved notes?")) {
+    localStorage.removeItem("jarvisMemories");
+    showMemories();
+  }
+}
+
+function searchWeb() {
+  const term = document.getElementById("searchInput").value.trim();
+  if (!term) return;
+  window.open("https://www.google.com/search?q=" + encodeURIComponent(term), "_blank");
+}
+
+async function startCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({video:true});
+    const video = document.getElementById("camera");
+    video.srcObject = cameraStream;
+    video.hidden = false;
+    document.getElementById("status").textContent = "CAMERA ACTIVE";
+  } catch(e) {
+    alert("Camera unavailable or permission denied. Open this site using HTTPS and allow camera access.");
+  }
+}
+
+function stopCamera() {
+  if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+  cameraStream = null;
+  document.getElementById("camera").hidden = true;
+  document.getElementById("status").textContent = "SYSTEM ONLINE • BASIC MODE";
+}
+
+function updateClock() {
+  document.getElementById("clock").textContent =
+    "Current date and time: " + new Date().toLocaleString();
+}
+
+showMemories();
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+</body>
+</html>
